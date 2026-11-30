@@ -290,8 +290,15 @@ func TestScanHonoringKrmignore_UnreadableKptfileInIgnoredSubpackage(t *testing.T
 		assert.NotContains(t, res.AllResources, filepath.Join(root, "testdata", "fixture"))
 	}
 
+	// ScanFlatAndDecide (used by kpt live) also succeeds when ignored subpackage has unreadable Kptfile
+	_, err = ScanFlatAndDecide(fsys, root, printf)
+	assert.NoError(t, err)
+
 	_, err = ScanHonoringKrmignore(fsys, newPkg(t, "# nothing ignored\n"), printf)
 	assert.Error(t, err, "an unignored subpackage with an unreadable Kptfile must still fail")
+
+	_, err = ScanFlatAndDecide(fsys, newPkg(t, "# nothing ignored\n"), printf)
+	assert.Error(t, err, "an unignored subpackage with an unreadable Kptfile must still fail ScanFlatAndDecide")
 
 	// An empty Kptfile emits no YAML node, so it can't be told apart from an
 	// ignored one. Reachability is then not trusted and the old error for an
@@ -300,6 +307,9 @@ func TestScanHonoringKrmignore_UnreadableKptfileInIgnoredSubpackage(t *testing.T
 	assert.NoError(t, os.WriteFile(filepath.Join(root, "real", "Kptfile"), nil, 0o600))
 	_, err = ScanHonoringKrmignore(fsys, root, printf)
 	assert.Error(t, err, "an unignored empty Kptfile must not be skipped")
+
+	_, err = ScanFlatAndDecide(fsys, root, printf)
+	assert.Error(t, err, "an unignored empty Kptfile must not be skipped by ScanFlatAndDecide")
 }
 
 func TestScanResult_NilReceiver_IsSafe(t *testing.T) {

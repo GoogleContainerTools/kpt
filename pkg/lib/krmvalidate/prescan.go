@@ -415,6 +415,8 @@ func collectOptedIn(fsys filesys.FileSystem, pkgPath string) (optedIn map[string
 		return nil, nil, err
 	}
 
+	reachableChildren := reachableChildIndex(fsys, pkgPath)
+
 	var walk func(p *pkg.Pkg) error
 	walk = func(p *pkg.Pkg) error {
 		dir := p.UniquePath.String()
@@ -425,7 +427,13 @@ func collectOptedIn(fsys filesys.FileSystem, pkgPath string) (optedIn map[string
 		optedIn[dir] = PackageOptedIn(kf)
 		pkgPaths = append(pkgPaths, dir)
 
-		subpkgs, subErr := p.DirectSubpackages()
+		var subpkgs []*pkg.Pkg
+		var subErr error
+		if reachableChildren != nil {
+			subpkgs, subErr = reachableDirectSubpackages(fsys, p, reachableChildren)
+		} else {
+			subpkgs, subErr = p.DirectSubpackages()
+		}
 		if subErr != nil {
 			return subErr
 		}
