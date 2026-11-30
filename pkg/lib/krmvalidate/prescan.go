@@ -190,7 +190,7 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 	}
 
 	// Loaded once, and only if a package has subpackages to prune.
-	var reachable map[string]bool
+	var reachableChildren map[string][]string
 	reachableLoaded := false
 
 	var walk func(p *pkg.Pkg, isRoot bool) error
@@ -243,13 +243,13 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 		// DirectSubpackages parses every Kptfile below p, including those
 		// under .krmignore-excluded dirs, and fails on one it can't read.
 		if honorKrmignore && !reachableLoaded {
-			reachable = reachableKptfileDirs(fsys, pkgPath)
+			reachableChildren = reachableChildIndex(fsys, pkgPath)
 			reachableLoaded = true
 		}
 		var subpkgs []*pkg.Pkg
 		var subErr error
-		if reachable != nil {
-			subpkgs, subErr = reachableDirectSubpackages(fsys, p, reachable)
+		if reachableChildren != nil {
+			subpkgs, subErr = reachableDirectSubpackages(fsys, p, reachableChildren)
 		} else {
 			subpkgs, subErr = p.DirectSubpackages()
 		}
@@ -270,28 +270,74 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 	return found, optedIn, allResources, nil
 }
 
-// reachableDirectSubpackages returns the direct subpackages of p among the
-// reachable Kptfile dirs: those whose nearest reachable ancestor is p.
-// It never parses a Kptfile, so an ignored or unreadable one is not read.
-func reachableDirectSubpackages(fsys filesys.FileSystem, p *pkg.Pkg, reachable map[string]bool) ([]*pkg.Pkg, error) {
-	parent := p.UniquePath.String()
-	var dirs []string
+// reachableChildIndex maps a package dir to its direct subpackage dirs,
+// among the Kptfile dirs the fn commands' reader can reach under rootPath
+// (see reachableKptfileDirs). It is built once per scan. It returns nil,
+// meaning "use DirectSubpackages", when reachability can't be trusted: the
+// read failed, or a Kptfile has no YAML document (the reader emits nothing
+// for it, so it looks the same as an ignored one).
+func reachableChildIndex(fsys filesys.FileSystem, rootPath string) map[string][]string {
+	reachable := reachableKptfileDirs(fsys, rootPath)
+	if reachable == nil {
+		return nil
+	}
+	ambiguous := false
+	walkErr := fsys.Walk(rootPath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() && info.Name() == ".git" {
+			return filepath.SkipDir
+		}
+		if info.IsDir() || info.Name() != kptfilev1.KptFileName || reachable[filepath.Dir(path)] {
+			return nil
+		}
+		content, readErr := fsys.ReadFile(path)
+		if readErr != nil || !hasYAMLContent(content) {
+			ambiguous = true
+		}
+		return nil
+	})
+	if walkErr != nil || ambiguous {
+		return nil
+	}
+	index := make(map[string][]string, len(reachable))
 	for dir := range reachable {
-		if dir == parent || !strings.HasPrefix(dir, parent+string(filepath.Separator)) {
+		if dir == rootPath {
 			continue
 		}
-		direct := true
-		for anc := filepath.Dir(dir); anc != parent; anc = filepath.Dir(anc) {
+		parent := rootPath
+		for anc := filepath.Dir(dir); anc != rootPath && anc != filepath.Dir(anc); anc = filepath.Dir(anc) {
 			if reachable[anc] {
-				direct = false
+				parent = anc
 				break
 			}
 		}
-		if direct {
-			dirs = append(dirs, dir)
+		index[parent] = append(index[parent], dir)
+	}
+	for _, dirs := range index {
+		sort.Strings(dirs)
+	}
+	return index
+}
+
+// hasYAMLContent reports whether b holds anything besides blank lines,
+// comments and document separators.
+func hasYAMLContent(b []byte) bool {
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" && line != "---" && !strings.HasPrefix(line, "#") {
+			return true
 		}
 	}
-	sort.Strings(dirs)
+	return false
+}
+
+// reachableDirectSubpackages returns the direct subpackages of p from the
+// index built by reachableChildIndex. It never parses a Kptfile, so an
+// ignored or unreadable one is not read.
+func reachableDirectSubpackages(fsys filesys.FileSystem, p *pkg.Pkg, children map[string][]string) ([]*pkg.Pkg, error) {
+	dirs := children[p.UniquePath.String()]
 	subpkgs := make([]*pkg.Pkg, 0, len(dirs))
 	for _, dir := range dirs {
 		sub, err := pkg.New(fsys, dir)
