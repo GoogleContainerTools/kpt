@@ -239,20 +239,24 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 		}
 		found = append(found, nonKRM...)
 
-		subpkgs, subErr := p.DirectSubpackages()
-		if subErr != nil {
-			return subErr
-		}
-		if honorKrmignore && len(subpkgs) > 0 && !reachableLoaded {
+		// Resolve the reachable Kptfile dirs before listing subpackages:
+		// DirectSubpackages parses every Kptfile below p, including those
+		// under .krmignore-excluded dirs, and fails on one it can't read.
+		if honorKrmignore && !reachableLoaded {
 			reachable = reachableKptfileDirs(fsys, pkgPath)
 			reachableLoaded = true
 		}
+		var subpkgs []*pkg.Pkg
+		var subErr error
+		if reachable != nil {
+			subpkgs, subErr = reachableDirectSubpackages(fsys, p, reachable)
+		} else {
+			subpkgs, subErr = p.DirectSubpackages()
+		}
+		if subErr != nil {
+			return subErr
+		}
 		for _, sub := range subpkgs {
-			// DirectSubpackages ignores .krmignore; skip any subpackage
-			// the real reader can't reach, e.g. under an ignored dir.
-			if reachable != nil && !reachable[sub.UniquePath.String()] {
-				continue
-			}
 			if err := walk(sub, false); err != nil {
 				return err
 			}
@@ -264,6 +268,40 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 		return nil, nil, nil, err
 	}
 	return found, optedIn, allResources, nil
+}
+
+// reachableDirectSubpackages returns the direct subpackages of p among the
+// reachable Kptfile dirs: those whose nearest reachable ancestor is p.
+// It never parses a Kptfile, so an ignored or unreadable one is not read.
+func reachableDirectSubpackages(fsys filesys.FileSystem, p *pkg.Pkg, reachable map[string]bool) ([]*pkg.Pkg, error) {
+	parent := p.UniquePath.String()
+	var dirs []string
+	for dir := range reachable {
+		if dir == parent || !strings.HasPrefix(dir, parent+string(filepath.Separator)) {
+			continue
+		}
+		direct := true
+		for anc := filepath.Dir(dir); anc != parent; anc = filepath.Dir(anc) {
+			if reachable[anc] {
+				direct = false
+				break
+			}
+		}
+		if direct {
+			dirs = append(dirs, dir)
+		}
+	}
+	sort.Strings(dirs)
+	subpkgs := make([]*pkg.Pkg, 0, len(dirs))
+	for _, dir := range dirs {
+		sub, err := pkg.New(fsys, dir)
+		if err != nil {
+			return nil, err
+		}
+		sub.Parent = p
+		subpkgs = append(subpkgs, sub)
+	}
+	return subpkgs, nil
 }
 
 // reachableKptfileDirs returns the directory of every Kptfile the fn
