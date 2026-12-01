@@ -1221,3 +1221,52 @@ metadata:
 		})
 	}
 }
+
+func TestFunctionRunnerPreservesHeaderAfterCommentStripping(t *testing.T) {
+	input := "# START A\n\napiVersion: v1\nkind: Pod\nmetadata:\n  name: a\n\n# END A\n"
+	nodes, err := (&kio.ByteReader{Reader: strings.NewReader(input)}).Read()
+	require.NoError(t, err)
+	calls := 0
+	fr := &FunctionRunner{
+		filter: &runtimeutil.FunctionFilter{GlobalScope: true, Run: func(reader io.Reader, writer io.Writer) error {
+			calls++
+			if calls == 1 {
+				_, err := io.Copy(writer, reader)
+				return err
+			}
+			data, err := io.ReadAll(reader)
+			if err != nil {
+				return err
+			}
+			resourceList, err := yaml.Parse(string(data))
+			if err != nil {
+				return err
+			}
+			var strip func(*yaml.Node)
+			strip = func(n *yaml.Node) {
+				n.HeadComment = ""
+				n.FootComment = ""
+				n.LineComment = ""
+				for _, child := range n.Content {
+					strip(child)
+				}
+			}
+			strip(resourceList.Document())
+			result, err := resourceList.String()
+			if err != nil {
+				return err
+			}
+			_, err = io.WriteString(writer, result)
+			return err
+		}},
+		fnResult: &fnresultv1.Result{}, fnResults: fnresultv1.NewResultList(),
+	}
+	for range 3 {
+		nodes, err = fr.do(nodes)
+		require.NoError(t, err)
+	}
+	var out bytes.Buffer
+	err = (kio.ByteWriter{Writer: &out, ClearAnnotations: []string{PathAnnotation, "config.kubernetes.io/path"}}).Write(nodes)
+	require.NoError(t, err)
+	assert.Equal(t, input, out.String())
+}

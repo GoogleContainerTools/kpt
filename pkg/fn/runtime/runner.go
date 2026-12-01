@@ -389,8 +389,10 @@ func (fr *FunctionRunner) do(input []*yaml.RNode) (output []*yaml.RNode, err err
 			// Otherwise YAML decoding attaches them to the following resource.
 			content := *root
 			content.FootComment = ""
+			content.HeadComment = ""
 			node.SetYNode(&yaml.Node{
 				Kind:        yaml.DocumentNode,
+				HeadComment: root.HeadComment,
 				FootComment: root.FootComment,
 				Content:     []*yaml.Node{&content},
 			})
