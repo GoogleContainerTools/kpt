@@ -293,13 +293,28 @@ func TestScanHonoringKrmignore_UnreadableKptfileInIgnoredSubpackage(t *testing.T
 	_, err = ScanHonoringKrmignore(fsys, newPkg(t, "# nothing ignored\n"), printf)
 	assert.Error(t, err, "an unignored subpackage with an unreadable Kptfile must still fail")
 
-	// An empty Kptfile emits no YAML node, so it can't be told apart from an
-	// ignored one. Reachability is then not trusted and the old error for an
-	// unreadable Kptfile is kept, rather than silently skipping the package.
+	// An empty Kptfile emits no YAML node, but reachability does not depend
+	// on that: an unignored one still fails like before, while an ignored
+	// one (empty, comment-only or invalid) is never read.
 	root = newPkg(t, "testdata/\n")
 	assert.NoError(t, os.WriteFile(filepath.Join(root, "real", "Kptfile"), nil, 0o600))
 	_, err = ScanHonoringKrmignore(fsys, root, printf)
 	assert.Error(t, err, "an unignored empty Kptfile must not be skipped")
+
+	for name, content := range map[string]string{
+		"empty":        "",
+		"comment only": "# placeholder\n",
+		"invalid YAML": "apiVersion: [unclosed\n",
+	} {
+		root = newPkg(t, "testdata/\n")
+		assert.NoError(t, os.WriteFile(filepath.Join(root, "testdata/fixture/Kptfile"), []byte(content), 0o600))
+		res, err = ScanHonoringKrmignore(fsys, root, printf)
+		assert.NoError(t, err, "ignored %s Kptfile must not fail the scan", name)
+		if assert.NotNil(t, res) {
+			assert.NotContains(t, res.AllResources, filepath.Join(root, "testdata", "fixture"))
+			assert.Contains(t, res.AllResources, filepath.Join(root, "real", "nested"))
+		}
+	}
 }
 
 func TestScanResult_NilReceiver_IsSafe(t *testing.T) {

@@ -273,32 +273,10 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 // reachableChildIndex maps a package dir to its direct subpackage dirs,
 // among the Kptfile dirs the fn commands' reader can reach under rootPath
 // (see reachableKptfileDirs). It is built once per scan. It returns nil,
-// meaning "use DirectSubpackages", when reachability can't be trusted: the
-// read failed, or a Kptfile has no YAML document (the reader emits nothing
-// for it, so it looks the same as an ignored one).
+// meaning "use DirectSubpackages", when the reachability walk failed.
 func reachableChildIndex(fsys filesys.FileSystem, rootPath string) map[string][]string {
 	reachable := reachableKptfileDirs(fsys, rootPath)
 	if reachable == nil {
-		return nil
-	}
-	ambiguous := false
-	walkErr := fsys.Walk(rootPath, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		if info.IsDir() && info.Name() == ".git" {
-			return filepath.SkipDir
-		}
-		if info.IsDir() || info.Name() != kptfilev1.KptFileName || reachable[filepath.Dir(path)] {
-			return nil
-		}
-		content, readErr := fsys.ReadFile(path)
-		if readErr != nil || !hasYAMLContent(content) {
-			ambiguous = true
-		}
-		return nil
-	})
-	if walkErr != nil || ambiguous {
 		return nil
 	}
 	index := make(map[string][]string, len(reachable))
@@ -321,18 +299,6 @@ func reachableChildIndex(fsys filesys.FileSystem, rootPath string) map[string][]
 	return index
 }
 
-// hasYAMLContent reports whether b holds anything besides blank lines,
-// comments and document separators.
-func hasYAMLContent(b []byte) bool {
-	for _, line := range strings.Split(string(b), "\n") {
-		line = strings.TrimSpace(line)
-		if line != "" && line != "---" && !strings.HasPrefix(line, "#") {
-			return true
-		}
-	}
-	return false
-}
-
 // reachableDirectSubpackages returns the direct subpackages of p from the
 // index built by reachableChildIndex. It never parses a Kptfile, so an
 // ignored or unreadable one is not read.
@@ -353,26 +319,30 @@ func reachableDirectSubpackages(fsys filesys.FileSystem, p *pkg.Pkg, children ma
 // reachableKptfileDirs returns the directory of every Kptfile the fn
 // commands' real reader (IncludeSubpackages: true) can reach from
 // rootPath, so .krmignore is honored with kyaml's exact semantics.
-// Returns nil on any read error, meaning "don't prune": the per-package
-// reads that follow surface the real error.
+// The reader consults FileSkipFunc only for files .krmignore did not
+// exclude, so recording Kptfile paths there finds the reachable ones
+// without parsing them. An empty, comment-only or invalid Kptfile is
+// therefore still reported when it is reachable, and never read when it
+// is ignored. Returns nil on any read error, meaning "don't prune": the
+// per-package reads that follow surface the real error.
 func reachableKptfileDirs(fsys filesys.FileSystem, rootPath string) map[string]bool {
-	nodes, err := (&kio.LocalPackageReader{
+	dirs := map[string]bool{}
+	_, err := (&kio.LocalPackageReader{
 		PackagePath:        rootPath,
 		PackageFileName:    kptfilev1.KptFileName,
 		IncludeSubpackages: true,
 		MatchFilesGlob:     []string{kptfilev1.KptFileName},
 		FileSystem:         filesys.FileSystemOrOnDisk{FileSystem: fsys},
+		FileSkipFunc: func(relPath string) bool {
+			if filepath.Base(relPath) == kptfilev1.KptFileName {
+				dirs[filepath.Join(rootPath, filepath.Dir(relPath))] = true
+			}
+			// Skip the read: only reachability matters here.
+			return true
+		},
 	}).Read()
 	if err != nil {
 		return nil
-	}
-	dirs := make(map[string]bool, len(nodes))
-	for _, n := range nodes {
-		relPath, _, pathErr := kioutil.GetFileAnnotations(n)
-		if pathErr != nil {
-			return nil
-		}
-		dirs[filepath.Join(rootPath, filepath.Dir(relPath))] = true
 	}
 	return dirs
 }
