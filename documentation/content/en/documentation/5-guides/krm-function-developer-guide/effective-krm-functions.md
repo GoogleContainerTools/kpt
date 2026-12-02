@@ -16,7 +16,7 @@ import it alongside the SDK. The examples refer to it as `kubeobject`.
 
 ## Prerequisites
 
-- [Install kpt]({{% relref "/documentation/3-installation/_index" %}})
+- [Install kpt]({{% relref "/documentation/3-installation/" %}})
 - [Install Docker](https://docs.docker.com/get-docker/)
 - Go 1.24 or later, the minimum version the SDK requires
 

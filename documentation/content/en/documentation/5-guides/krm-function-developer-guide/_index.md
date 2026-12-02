@@ -15,7 +15,7 @@ then dig into the topic guides as needed.
 - [Interfaces]({{% relref "/documentation/5-guides/krm-function-developer-guide/interfaces" %}}) — choose between
   `fn.Runner` (transformers, validators) and `fn.ResourceListProcessor`
   (generators, complex functions).
-- [Effective KRM functions]({{% relref "/documentation/5-guides/krm-function-developer-guide/effective-km-functions" %}}) — patterns
+- [Effective KRM functions]({{% relref "/documentation/5-guides/krm-function-developer-guide/effective-krm-functions" %}}) — patterns
   for selecting, reading, and updating resources.
 - [Testing]({{% relref "/documentation/5-guides/krm-function-developer-guide/testing" %}}) — golden test patterns
   and unit testing in depth.

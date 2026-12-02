@@ -7,7 +7,7 @@ description: >
 
 # kpt
 
-Install the [kpt CLI]({{% relref "/documentation/3-installation/_index" %}}), using the following command:
+Install the [kpt CLI]({{% relref "/documentation/3-installation/" %}}), using the following command:
 
 ```shell
 kpt version
