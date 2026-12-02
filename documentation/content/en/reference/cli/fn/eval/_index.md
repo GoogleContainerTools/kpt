@@ -60,9 +60,9 @@ fn-args:
 
 ```shell
 --allow-alpha-wasm:
-  Allow alpha wasm functions to be run. If true, you can specify a wasm image
-  with --image flag or a path to a wasm file (must have the .wasm file
-  extension) with --exec flag. Defaults to false.
+  (DEPRECATED) This flag is accepted for compatibility and is hidden from --help.
+  It does not enable WASM function execution.
+  Use --image with a container image or --exec with a local executable instead.
 
 --as-current-user:
   Use the `uid` and `gid` of the kpt process for container function execution.
