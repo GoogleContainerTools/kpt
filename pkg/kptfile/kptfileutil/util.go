@@ -26,6 +26,7 @@ import (
 
 	kptfilev1 "github.com/kptdev/kpt/api/kptfile/v1"
 	schema "github.com/kptdev/kpt/api/schema/v1"
+	imageutils "github.com/kptdev/kpt/api/utils/image"
 	"github.com/kptdev/kpt/pkg/lib/errors"
 	gitutil "github.com/kptdev/kpt/pkg/lib/util/git"
 	"sigs.k8s.io/kustomize/kyaml/filesys"
@@ -505,14 +506,10 @@ func shouldAddFnKeyUtil(fns []kptfilev1.Function) bool {
 	return true
 }
 
-// imageMergeKey returns the function image without its tag or digest.
-// A colon before the last "/" is the port of the registry and is kept.
+// imageMergeKey returns the function image without its tag or digest,
+// keeping the port of the registry.
 func imageMergeKey(image string) string {
-	image, _, _ = strings.Cut(image, "@")
-	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") {
-		return image[:i]
-	}
-	return image
+	return imageutils.Parse(image).Repository()
 }
 
 // addNameForMerge adds name field for all the functions if empty
