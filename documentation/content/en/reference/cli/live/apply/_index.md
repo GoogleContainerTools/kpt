@@ -13,6 +13,12 @@ description: |
 `apply` creates, updates and deletes resources in the cluster to make the remote
 cluster resources match the local package configuration.
 
+If the package contains a non-KRM file (not excluded by
+[`.krmignore`]({{% relref "/book/03-packages#excluding-files-with-krmignore" %}})), `apply` fails before
+making any cluster changes, listing every such file found. See the
+[`kpt.dev/auto-ignore-non-krm`]({{% relref "/reference/annotations/auto-ignore-non-krm" %}}) annotation to
+skip these files automatically instead.
+
 ### Synopsis
 
 <!--mdtogo:Long-->
@@ -128,11 +134,6 @@ $ kpt live apply
 # apply resources in the my-dir directory and wait up until 15 minutes 
 # for all the resources to be reconciled before pruning
 $ kpt live apply --reconcile-timeout=15m my-dir
-```
-
-```shell
-# apply resources and specify how often to poll the cluster for resource status
-$ kpt live apply --reconcile-timeout=15m --poll-period=5s my-dir
 ```
 
 <!--mdtogo-->

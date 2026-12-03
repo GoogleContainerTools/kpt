@@ -307,11 +307,8 @@ pipeline:
 
 Now, run `kpt fn render` on the kpt package:
 
-```shell
-kpt fn render
-```
-
-```text
+```bash
+$ kpt fn render
 Package "Gatekeeper":
 [RUNNING] "ghcr.io/kptdev/krm-functions-catalog/gatekeeper:latest" on package "Gatekeeper"
 [FAIL] "ghcr.io/kptdev/krm-functions-catalog/gatekeeper:latest" in 314ms
