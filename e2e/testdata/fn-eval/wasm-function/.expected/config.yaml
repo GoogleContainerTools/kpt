@@ -17,3 +17,5 @@ image: ghcr.io/kptdev/krm-functions-catalog/wasm/set-namespace:v0.5.1
 args:
   namespace: staging
 allowWasm: true
+exitCode: 1
+stdErr: "support for WASM functions has been removed from kpt"
