@@ -300,6 +300,34 @@ subjects:
 `),
 			expected: false,
 		},
+		"autoscaling/v2 HorizontalPodAutoscaler, namespace unset": {
+			input: []byte(`
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: example
+`),
+			expected: true,
+		},
+		"resource.k8s.io/v1 ResourceClaim, namespace unset": {
+			input: []byte(`
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata:
+  name: example
+`),
+			expected: true,
+		},
+		"admissionregistration.k8s.io/v1 ValidatingAdmissionPolicy, namespace set": {
+			input: []byte(`
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: example
+  namespace: example
+`),
+			expected: false,
+		},
 		"custom resource, namespace set": {
 			input: []byte(`
 apiVersion: kpt-test

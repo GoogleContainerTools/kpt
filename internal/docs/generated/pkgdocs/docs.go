@@ -278,13 +278,14 @@ Flags:
 `
 var TreeExamples = `
   # Show resources in the current directory.
-  $ kpt pkg tree
+  kpt pkg tree
 
   # Print the tree as JSON, for example to render it in an IDE or process it with jq.
-  $ kpt pkg tree -o json
+  kpt pkg tree -o json
 
   # Example output showing independent and dependent packages:
-  $ kpt pkg tree wordpress/
+  kpt pkg tree wordpress/
+
   Package "wordpress" (independent)
   ├── [Kptfile]  Kptfile wordpress
   ├── [service.yaml]  Service wordpress
