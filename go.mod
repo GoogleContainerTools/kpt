@@ -3,11 +3,10 @@ module github.com/kptdev/kpt
 go 1.26.9
 
 // TODO: Comment the line below out when the next version of the API is released.
-// replace github.com/kptdev/kpt/api => ./api
+//replace github.com/kptdev/kpt/api => ./api
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
-	github.com/bytecodealliance/wasmtime-go v1.0.0
 	github.com/cpuguy83/go-md2man/v2 v2.0.7
 	github.com/distribution/reference v0.6.0
 	github.com/go-errors/errors v1.5.1
@@ -18,7 +17,6 @@ require (
 	github.com/otiai10/copy v1.14.1
 	github.com/philopon/go-toposort v0.0.0-20170620085441-9be86dbd762f
 	github.com/pkg/errors v0.9.1
-	github.com/prep/wasmexec v0.0.0-20220807105708-6554945c1dec
 	github.com/regclient/regclient v0.11.5
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.11.1
