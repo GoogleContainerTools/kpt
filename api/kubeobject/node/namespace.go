@@ -19,10 +19,15 @@ import (
 )
 
 // PrecomputedIsNamespaceScoped copies the sigs.k8s.io/kustomize/kyaml/openapi precomputedIsNamespaceScoped
+// and adds the built-in kinds served by Kubernetes 1.36 that are missing from it.
 //
 //nolint:goconst // This is a static lookup table; extracting constants would reduce readability.
 var PrecomputedIsNamespaceScoped = map[yaml.TypeMeta]bool{
+	{APIVersion: "admissionregistration.k8s.io/v1", Kind: "MutatingAdmissionPolicy"}:             false,
+	{APIVersion: "admissionregistration.k8s.io/v1", Kind: "MutatingAdmissionPolicyBinding"}:      false,
 	{APIVersion: "admissionregistration.k8s.io/v1", Kind: "MutatingWebhookConfiguration"}:        false,
+	{APIVersion: "admissionregistration.k8s.io/v1", Kind: "ValidatingAdmissionPolicy"}:           false,
+	{APIVersion: "admissionregistration.k8s.io/v1", Kind: "ValidatingAdmissionPolicyBinding"}:    false,
 	{APIVersion: "admissionregistration.k8s.io/v1", Kind: "ValidatingWebhookConfiguration"}:      false,
 	{APIVersion: "admissionregistration.k8s.io/v1beta1", Kind: "MutatingWebhookConfiguration"}:   false,
 	{APIVersion: "admissionregistration.k8s.io/v1beta1", Kind: "ValidatingWebhookConfiguration"}: false,
@@ -37,6 +42,7 @@ var PrecomputedIsNamespaceScoped = map[yaml.TypeMeta]bool{
 	{APIVersion: "apps/v1", Kind: "StatefulSet"}:                                                 true,
 	{APIVersion: "autoscaling/v1", Kind: "HorizontalPodAutoscaler"}:                              true,
 	{APIVersion: "autoscaling/v1", Kind: "Scale"}:                                                true,
+	{APIVersion: "autoscaling/v2", Kind: "HorizontalPodAutoscaler"}:                              true,
 	{APIVersion: "autoscaling/v2beta1", Kind: "HorizontalPodAutoscaler"}:                         true,
 	{APIVersion: "autoscaling/v2beta2", Kind: "HorizontalPodAutoscaler"}:                         true,
 	{APIVersion: "batch/v1", Kind: "CronJob"}:                                                    true,
@@ -51,11 +57,15 @@ var PrecomputedIsNamespaceScoped = map[yaml.TypeMeta]bool{
 	{APIVersion: "events.k8s.io/v1", Kind: "Event"}:                                              true,
 	{APIVersion: "events.k8s.io/v1beta1", Kind: "Event"}:                                         true,
 	{APIVersion: "extensions/v1beta1", Kind: "Ingress"}:                                          true,
+	{APIVersion: "flowcontrol.apiserver.k8s.io/v1", Kind: "FlowSchema"}:                          false,
+	{APIVersion: "flowcontrol.apiserver.k8s.io/v1", Kind: "PriorityLevelConfiguration"}:          false,
 	{APIVersion: "flowcontrol.apiserver.k8s.io/v1beta1", Kind: "FlowSchema"}:                     false,
 	{APIVersion: "flowcontrol.apiserver.k8s.io/v1beta1", Kind: "PriorityLevelConfiguration"}:     false,
+	{APIVersion: "networking.k8s.io/v1", Kind: "IPAddress"}:                                      false,
 	{APIVersion: "networking.k8s.io/v1", Kind: "Ingress"}:                                        true,
 	{APIVersion: "networking.k8s.io/v1", Kind: "IngressClass"}:                                   false,
 	{APIVersion: "networking.k8s.io/v1", Kind: "NetworkPolicy"}:                                  true,
+	{APIVersion: "networking.k8s.io/v1", Kind: "ServiceCIDR"}:                                    false,
 	{APIVersion: "networking.k8s.io/v1beta1", Kind: "Ingress"}:                                   true,
 	{APIVersion: "networking.k8s.io/v1beta1", Kind: "IngressClass"}:                              false,
 	{APIVersion: "node.k8s.io/v1", Kind: "RuntimeClass"}:                                         false,
@@ -71,12 +81,18 @@ var PrecomputedIsNamespaceScoped = map[yaml.TypeMeta]bool{
 	{APIVersion: "rbac.authorization.k8s.io/v1beta1", Kind: "ClusterRoleBinding"}:                false,
 	{APIVersion: "rbac.authorization.k8s.io/v1beta1", Kind: "Role"}:                              true,
 	{APIVersion: "rbac.authorization.k8s.io/v1beta1", Kind: "RoleBinding"}:                       true,
+	{APIVersion: "resource.k8s.io/v1", Kind: "DeviceClass"}:                                      false,
+	{APIVersion: "resource.k8s.io/v1", Kind: "ResourceClaim"}:                                    true,
+	{APIVersion: "resource.k8s.io/v1", Kind: "ResourceClaimTemplate"}:                            true,
+	{APIVersion: "resource.k8s.io/v1", Kind: "ResourceSlice"}:                                    false,
 	{APIVersion: "scheduling.k8s.io/v1", Kind: "PriorityClass"}:                                  false,
 	{APIVersion: "scheduling.k8s.io/v1beta1", Kind: "PriorityClass"}:                             false,
 	{APIVersion: "storage.k8s.io/v1", Kind: "CSIDriver"}:                                         false,
 	{APIVersion: "storage.k8s.io/v1", Kind: "CSINode"}:                                           false,
+	{APIVersion: "storage.k8s.io/v1", Kind: "CSIStorageCapacity"}:                                true,
 	{APIVersion: "storage.k8s.io/v1", Kind: "StorageClass"}:                                      false,
 	{APIVersion: "storage.k8s.io/v1", Kind: "VolumeAttachment"}:                                  false,
+	{APIVersion: "storage.k8s.io/v1", Kind: "VolumeAttributesClass"}:                             false,
 	{APIVersion: "storage.k8s.io/v1beta1", Kind: "CSIDriver"}:                                    false,
 	{APIVersion: "storage.k8s.io/v1beta1", Kind: "CSINode"}:                                      false,
 	{APIVersion: "storage.k8s.io/v1beta1", Kind: "CSIStorageCapacity"}:                           true,
