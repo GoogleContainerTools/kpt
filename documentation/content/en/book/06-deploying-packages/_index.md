@@ -46,6 +46,25 @@ config-map-2 (ConfigMap)
 When the updated package is applied, `config-map-2` is applied to the cluster and
 `config-map-1` is automatically deleted from the cluster.
 
+#### Removing a subpackage
+
+Pruning is scoped to the inventory of the package being applied. If you applied a
+subpackage separately, its resources belong to the subpackage's inventory.
+Applying the parent after removing the subpackage directory leaves those
+resources in the cluster.
+
+To remove the subpackage's resources, use its original inventory configuration
+and the same cluster context. Run `kpt live destroy` on the subpackage before
+deleting its directory:
+
+```shell
+kpt live destroy path/to/parent/child
+```
+
+Check that the command succeeds before removing the local files. If you already
+removed the directory, recover the subpackage configuration with its original
+inventory information before running `kpt live destroy`.
+
 ### Reconcile Status
 
 Kubernetes is based on an asynchronous reconciliation model. When you apply a
