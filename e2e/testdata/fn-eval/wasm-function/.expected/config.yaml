@@ -18,4 +18,4 @@ args:
   namespace: staging
 allowWasm: true
 exitCode: 1
-stdErr: "support for WASM functions has been removed from kpt"
+stdErr: "support for WASM functions has been removed from kpt, run the function as a container image or an executable instead"
