@@ -48,22 +48,23 @@ When the updated package is applied, `config-map-2` is applied to the cluster an
 
 #### Removing a subpackage
 
-Pruning is scoped to the inventory of the package being applied. If you applied a
-subpackage separately, its resources belong to the subpackage's inventory.
-Applying the parent after removing the subpackage directory leaves those
-resources in the cluster.
+Pruning is scoped to the inventory of the package being applied. If you deployed
+the subpackage only through the parent, remove the subpackage directory and
+reapply the parent to prune the child's resources.
 
-To remove the subpackage's resources, use its original inventory configuration
-and the same cluster context. Run `kpt live destroy` on the subpackage before
-deleting its directory:
+Use `kpt live destroy` only for a subpackage that you deployed separately with
+its own inventory. Use the subpackage's original inventory and the same cluster
+context, and run destroy before deleting the subpackage directory:
 
 ```shell
 kpt live destroy path/to/parent/child
 ```
 
 Check that the command succeeds before removing the local files. If you already
-removed the directory, recover the subpackage configuration with its original
-inventory information before running `kpt live destroy`.
+removed the directory, restore the child's `Kptfile` and its original
+`resourcegroup.yaml`, if it used one, then run the same destroy command. If the
+inventory was stored in the `Kptfile`, restoring that file is enough.
+The resource manifests can stay deleted.
 
 ### Reconcile Status
 
