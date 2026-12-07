@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	ko "github.com/kptdev/kpt/api/kubeobject"
@@ -32,11 +33,12 @@ import (
 	"github.com/kptdev/kpt/pkg/lib/errors"
 	"github.com/kptdev/kpt/pkg/lib/pkg"
 	"github.com/kptdev/kpt/pkg/lib/update/updatetypes"
-	"gopkg.in/yaml.v2"
 	"k8s.io/klog/v2"
+	"k8s.io/kube-openapi/pkg/validation/spec"
 	"sigs.k8s.io/kustomize/kyaml/copyutil"
 	"sigs.k8s.io/kustomize/kyaml/kio"
 	"sigs.k8s.io/kustomize/kyaml/sets"
+	"sigs.k8s.io/yaml"
 )
 
 // ResourceMergeUpdater updates a package by fetching the original and updated source
@@ -397,17 +399,22 @@ func collectKubeObjectsFromPackages(localPath, updatedPath, originalPath string)
 
 func getCrdSchemas(updated ko.KubeObjects, destination ko.KubeObjects) ([]byte, error) {
 	// TODO: these should probably be merged, destination will always override updated this way
-	var kubeobjects ko.KubeObjects
-	copy(kubeobjects, updated)
-	kubeobjects = append(kubeobjects, destination...)
+	kubeobjects := slices.Concat(updated, destination)
 	_, crdObjects := merge3.FilterCrds(kubeobjects)
 	crdSchemas, err := merge3.SchemasFromCrdKubeObjects(crdObjects)
 	if err != nil {
-		klog.Error("An error occurred during CRD extraction: %w", err)
+		klog.Errorf("An error occurred during CRD extraction: %v", err)
 		return nil, nil
 	}
 
-	marshalledSchemas, err := yaml.Marshal(crdSchemas)
+	if len(crdSchemas) == 0 {
+		return nil, nil
+	}
+
+	addSchemas := map[string]map[string]spec.Schema{
+		"definitions": crdSchemas,
+	}
+	marshalledSchemas, err := yaml.Marshal(addSchemas)
 	if err != nil {
 		return nil, err
 	}

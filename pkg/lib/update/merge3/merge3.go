@@ -1,4 +1,4 @@
-// Copyright 2025 The kpt Authors
+// Copyright 2025,2026 The kpt Authors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,6 +15,8 @@
 package merge3
 
 import (
+	"sync"
+
 	ko "github.com/kptdev/kpt/api/kubeobject"
 	pkgerrors "github.com/pkg/errors"
 	"sigs.k8s.io/kustomize/kyaml/kio"
@@ -22,8 +24,20 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/openapi"
 )
 
+// openapiMu serializes access to kyaml's global OpenAPI schema registry across
+// concurrent Merge calls so per-merge CRD schemas stay isolated.
+var openapiMu sync.Mutex
+
 // Merge performs a 3-way merge of original, updated and destination resources.
 func Merge(original, updated, destination ko.KubeObjects, additionalSchemas []byte, preserveNulls bool) (ko.KubeObjects, error) {
+	openapiMu.Lock()
+	defer openapiMu.Unlock()
+
+	// Isolate kyaml's global OpenAPI registry per merge so CRD schemas from one
+	// package never leak into subsequent merges (including merges with no CRDs).
+	openapi.ResetOpenAPI()
+	defer openapi.ResetOpenAPI()
+
 	if additionalSchemas != nil {
 		if err := openapi.AddSchema(additionalSchemas); err != nil {
 			return nil, pkgerrors.Wrap(err, "error adding schema")
