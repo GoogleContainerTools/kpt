@@ -3,7 +3,7 @@ module github.com/kptdev/kpt/mdtogo
 go 1.26.11
 
 require (
-	github.com/stretchr/testify v1.11.1
+	github.com/stretchr/testify v1.12.1
 	golang.org/x/text v0.44.0
 )
 
