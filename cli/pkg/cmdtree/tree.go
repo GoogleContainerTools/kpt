@@ -135,51 +135,13 @@ func (p TreeWriter) packageStructure(nodes []*yaml.RNode) error {
 	// Merge NonKRMFiles keys that already exist in the KRM index (these dirs
 	// already have branches). For dirs not in the index, roll files up to the
 	// nearest ancestor dir that IS in the index, prefixing with the relative path.
-	nonKRM := map[string][]string{}
-	if len(p.NonKRMFiles) > 0 {
-		krmKeys := map[string]bool{}
-		for _, k := range allKeys {
-			krmKeys[k] = true
-		}
-		for dir, files := range p.NonKRMFiles {
-			if krmKeys[dir] {
-				nonKRM[dir] = append(nonKRM[dir], files...)
-				continue
-			}
-			// Find nearest ancestor that is a known key.
-			ancestor := dir
-			for !krmKeys[ancestor] && ancestor != "." {
-				ancestor = filepath.Dir(ancestor)
-			}
-			if !krmKeys[ancestor] {
-				ancestor = "."
-			}
-			// Prefix filenames with the relative path from ancestor to dir.
-			rel, err := filepath.Rel(ancestor, dir)
-			if err != nil {
-				continue
-			}
-			for _, f := range files {
-				nonKRM[ancestor] = append(nonKRM[ancestor], filepath.Join(rel, f))
-			}
-		}
-	}
+	nonKRM := collectNonKRMFiles(p.NonKRMFiles, allKeys)
 
 	// add each package to the tree
 	treeIndex := map[string]treeprint.Tree{}
 	labels := map[treeprint.Tree]pkgLabel{}
 	for _, pkg := range allKeys {
-		// create a branch for this package -- search for the parent package and create
-		// the branch under it -- requires that the keys are sorted
-		branch := tree
-		for parent, subTree := range treeIndex {
-			if strings.HasPrefix(pkg, parent) {
-				// found a package whose path is a prefix to our own, use this
-				// package if a closer one isn't found
-				branch = subTree
-				// don't break, continue searching for more closely related ancestors
-			}
-		}
+		branch := findParentBranch(tree, treeIndex, pkg)
 
 		// create a new branch for the package
 		createOk := pkg != "." // special edge case logic for tree on current working dir
@@ -271,6 +233,58 @@ func (p TreeWriter) packageStructure(nodes []*yaml.RNode) error {
 	out := tree.String()
 	_, err = io.WriteString(p.Writer, out)
 	return err
+}
+
+// collectNonKRMFiles merges nonKRMFiles into the known KRM package keys,
+// rolling files in unknown directories up to their nearest known ancestor.
+func collectNonKRMFiles(nonKRMFiles map[string][]string, allKeys []string) map[string][]string {
+	nonKRM := map[string][]string{}
+	if len(nonKRMFiles) == 0 {
+		return nonKRM
+	}
+	krmKeys := make(map[string]bool, len(allKeys))
+	for _, k := range allKeys {
+		krmKeys[k] = true
+	}
+	for dir, files := range nonKRMFiles {
+		if krmKeys[dir] {
+			nonKRM[dir] = append(nonKRM[dir], files...)
+			continue
+		}
+		ancestor := dir
+		for !krmKeys[ancestor] && ancestor != "." {
+			ancestor = filepath.Dir(ancestor)
+		}
+		if !krmKeys[ancestor] {
+			ancestor = "."
+		}
+		rel, err := filepath.Rel(ancestor, dir)
+		if err != nil {
+			continue
+		}
+		for _, f := range files {
+			nonKRM[ancestor] = append(nonKRM[ancestor], filepath.Join(rel, f))
+		}
+	}
+	return nonKRM
+}
+
+// findParentBranch returns the nearest ancestor branch in treeIndex for pkg,
+// walking up path segments rather than scanning with strings.HasPrefix so
+// sibling prefix collisions (e.g. app vs app-db) and map order cannot misattach.
+func findParentBranch(tree treeprint.Tree, treeIndex map[string]treeprint.Tree, pkg string) treeprint.Tree {
+	if pkg == "." {
+		return tree
+	}
+	for ancestor := filepath.Dir(pkg); ; ancestor = filepath.Dir(ancestor) {
+		if subTree, ok := treeIndex[ancestor]; ok {
+			return subTree
+		}
+		parent := filepath.Dir(ancestor)
+		if ancestor == "." || parent == ancestor {
+			return tree
+		}
+	}
 }
 
 // branchInfo returns the facts the text output prints for a directory: the directory name, whether it is a package (has a
