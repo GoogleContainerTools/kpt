@@ -132,6 +132,11 @@ func NewRunner(
 			pkgCtxGenerator := &builtins.PackageContextGenerator{}
 			fltr.Run = pkgCtxGenerator.Run
 		} else {
+			fnTimeout, err := parseStepTimeout(f.Timeout)
+			if err != nil {
+				return nil, err
+			}
+
 			switch {
 			case f.Image != "":
 				// If allowWasm is true, we will use wasm runtime for image field.
@@ -142,18 +147,7 @@ func NewRunner(
 					}
 					fltr.Run = wFn.Run
 				} else {
-					cfn := &ContainerFn{
-						Image:           f.Image,
-						ImagePullPolicy: opts.ImagePullPolicy,
-						Perm: ContainerFnPermission{
-							AllowNetwork: opts.AllowNetwork,
-							// mounts are disabled for render operations (currently)
-							// but it may change in the future.
-							// AllowMount: true,
-						},
-						Ctx:      ctx,
-						FnResult: fnResult,
-					}
+					cfn := newContainerFn(ctx, f, fnTimeout, opts, fnResult)
 					fltr.Run = cfn.Run
 				}
 			case f.Exec != "":
@@ -181,6 +175,7 @@ func NewRunner(
 					eFn := &ExecFn{
 						Path:     execPath,
 						Args:     execArgs,
+						Timeout:  fnTimeout,
 						FnResult: fnResult,
 					}
 					fltr.Run = eFn.Run
@@ -715,4 +710,34 @@ func hasTagOrDigest(image string) bool {
 		return strings.Contains(image, ":")
 	}
 	return strings.Contains(image[lastSlash:], ":")
+}
+
+func parseStepTimeout(raw string) (time.Duration, error) {
+	if raw == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("invalid function timeout %q: %w", raw, err)
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("invalid function timeout %q: must be greater than zero", raw)
+	}
+	return d, nil
+}
+
+func newContainerFn(ctx context.Context, f *kptfilev1.Function, fnTimeout time.Duration, opts runneroptions.RunnerOptions, fnResult *fnresultv1.Result) *ContainerFn {
+	return &ContainerFn{
+		Image:           f.Image,
+		ImagePullPolicy: opts.ImagePullPolicy,
+		Timeout:         fnTimeout,
+		Perm: ContainerFnPermission{
+			AllowNetwork: opts.AllowNetwork,
+			// mounts are disabled for render operations (currently)
+			// but it may change in the future.
+			// AllowMount: true,
+		},
+		Ctx:      ctx,
+		FnResult: fnResult,
+	}
 }
