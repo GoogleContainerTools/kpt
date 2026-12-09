@@ -190,7 +190,7 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 	}
 
 	// Loaded once, and only if a package has subpackages to prune.
-	var reachable map[string]bool
+	var reachableChildren map[string][]string
 	reachableLoaded := false
 
 	var walk func(p *pkg.Pkg, isRoot bool) error
@@ -239,20 +239,24 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 		}
 		found = append(found, nonKRM...)
 
-		subpkgs, subErr := p.DirectSubpackages()
+		// Resolve the reachable Kptfile dirs before listing subpackages:
+		// DirectSubpackages parses every Kptfile below p, including those
+		// under .krmignore-excluded dirs, and fails on one it can't read.
+		if honorKrmignore && !reachableLoaded {
+			reachableChildren = reachableChildIndex(fsys, pkgPath)
+			reachableLoaded = true
+		}
+		var subpkgs []*pkg.Pkg
+		var subErr error
+		if reachableChildren != nil {
+			subpkgs, subErr = reachableDirectSubpackages(fsys, p, reachableChildren)
+		} else {
+			subpkgs, subErr = p.DirectSubpackages()
+		}
 		if subErr != nil {
 			return subErr
 		}
-		if honorKrmignore && len(subpkgs) > 0 && !reachableLoaded {
-			reachable = reachableKptfileDirs(fsys, pkgPath)
-			reachableLoaded = true
-		}
 		for _, sub := range subpkgs {
-			// DirectSubpackages ignores .krmignore; skip any subpackage
-			// the real reader can't reach, e.g. under an ignored dir.
-			if reachable != nil && !reachable[sub.UniquePath.String()] {
-				continue
-			}
 			if err := walk(sub, false); err != nil {
 				return err
 			}
@@ -264,6 +268,86 @@ func scanTree(fsys filesys.FileSystem, pkgPath string, matchGlob []string, honor
 		return nil, nil, nil, err
 	}
 	return found, optedIn, allResources, nil
+}
+
+// reachableChildIndex maps a package dir to its direct subpackage dirs,
+// among the Kptfile dirs the fn commands' reader can reach under rootPath
+// (see reachableKptfileDirs). It is built once per scan. It returns nil,
+// meaning "use DirectSubpackages", when reachability can't be trusted: the
+// read failed, or a Kptfile has no YAML document (the reader emits nothing
+// for it, so it looks the same as an ignored one).
+func reachableChildIndex(fsys filesys.FileSystem, rootPath string) map[string][]string {
+	reachable := reachableKptfileDirs(fsys, rootPath)
+	if reachable == nil {
+		return nil
+	}
+	ambiguous := false
+	walkErr := fsys.Walk(rootPath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() && info.Name() == ".git" {
+			return filepath.SkipDir
+		}
+		if info.IsDir() || info.Name() != kptfilev1.KptFileName || reachable[filepath.Dir(path)] {
+			return nil
+		}
+		content, readErr := fsys.ReadFile(path)
+		if readErr != nil || !hasYAMLContent(content) {
+			ambiguous = true
+		}
+		return nil
+	})
+	if walkErr != nil || ambiguous {
+		return nil
+	}
+	index := make(map[string][]string, len(reachable))
+	for dir := range reachable {
+		if dir == rootPath {
+			continue
+		}
+		parent := rootPath
+		for anc := filepath.Dir(dir); anc != rootPath && anc != filepath.Dir(anc); anc = filepath.Dir(anc) {
+			if reachable[anc] {
+				parent = anc
+				break
+			}
+		}
+		index[parent] = append(index[parent], dir)
+	}
+	for _, dirs := range index {
+		sort.Strings(dirs)
+	}
+	return index
+}
+
+// hasYAMLContent reports whether b holds anything besides blank lines,
+// comments and document separators.
+func hasYAMLContent(b []byte) bool {
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" && line != "---" && !strings.HasPrefix(line, "#") {
+			return true
+		}
+	}
+	return false
+}
+
+// reachableDirectSubpackages returns the direct subpackages of p from the
+// index built by reachableChildIndex. It never parses a Kptfile, so an
+// ignored or unreadable one is not read.
+func reachableDirectSubpackages(fsys filesys.FileSystem, p *pkg.Pkg, children map[string][]string) ([]*pkg.Pkg, error) {
+	dirs := children[p.UniquePath.String()]
+	subpkgs := make([]*pkg.Pkg, 0, len(dirs))
+	for _, dir := range dirs {
+		sub, err := pkg.New(fsys, dir)
+		if err != nil {
+			return nil, err
+		}
+		sub.Parent = p
+		subpkgs = append(subpkgs, sub)
+	}
+	return subpkgs, nil
 }
 
 // reachableKptfileDirs returns the directory of every Kptfile the fn
@@ -331,6 +415,8 @@ func collectOptedIn(fsys filesys.FileSystem, pkgPath string) (optedIn map[string
 		return nil, nil, err
 	}
 
+	reachableChildren := reachableChildIndex(fsys, pkgPath)
+
 	var walk func(p *pkg.Pkg) error
 	walk = func(p *pkg.Pkg) error {
 		dir := p.UniquePath.String()
@@ -341,7 +427,13 @@ func collectOptedIn(fsys filesys.FileSystem, pkgPath string) (optedIn map[string
 		optedIn[dir] = PackageOptedIn(kf)
 		pkgPaths = append(pkgPaths, dir)
 
-		subpkgs, subErr := p.DirectSubpackages()
+		var subpkgs []*pkg.Pkg
+		var subErr error
+		if reachableChildren != nil {
+			subpkgs, subErr = reachableDirectSubpackages(fsys, p, reachableChildren)
+		} else {
+			subpkgs, subErr = p.DirectSubpackages()
+		}
 		if subErr != nil {
 			return subErr
 		}
