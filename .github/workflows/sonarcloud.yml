@@ -38,7 +38,7 @@ jobs:
               repo: context.repo.repo,
               run_id: ${{ github.event.workflow_run.id }}
             });
-            const hasCoverage = artifacts.data.artifacts.some(a => a.name.startsWith('coverage-report-'));
+            const hasCoverage = artifacts.data.artifacts.some(a => a.name.startsWith('coverage-report'));
             core.setOutput('has-artifacts', hasCoverage);
 
   sonarqube:
@@ -109,22 +109,12 @@ jobs:
           git checkout "$HEAD_SHA"
           git clean -ffdx && git reset --hard HEAD
 
-      - name: Download coverage artifact (docker)
+      - name: Download coverage artifact
         uses: dawidd6/action-download-artifact@b6e2e70617bc3265edd6dab6c906732b2f1ae151 # v21
         with:
           workflow: Go
           run_id: ${{ github.event.workflow_run.id }}
-          name: coverage-report-docker
-          use_unzip: true
-        continue-on-error: true
-
-      - name: Download coverage artifact (podman)
-        if: hashFiles('coverage.out') == ''
-        uses: dawidd6/action-download-artifact@b6e2e70617bc3265edd6dab6c906732b2f1ae151 # v21
-        with:
-          workflow: Go
-          run_id: ${{ github.event.workflow_run.id }}
-          name: coverage-report-podman
+          name: coverage-report
           use_unzip: true
         continue-on-error: true
 

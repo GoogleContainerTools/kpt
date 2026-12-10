@@ -54,21 +54,13 @@ jobs:
               - 'go.sum'
               - '.github/workflows/go.yml'
 
+  # Runtime-agnostic build, lint and unit tests. Runs once.
   build-test:
-    name: build-test-${{ matrix.runtime }}
+    name: build-test
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        runtime: [docker, podman]
     steps:
-      - name: Check runtime
-        if: ${{ matrix.runtime == 'podman' }}
-        run: |
-          which podman
-          podman version
       - name: Check out code
         uses: actions/checkout@v6
         with:
@@ -85,16 +77,44 @@ jobs:
         run: make fix vet fmt lint
       - name: Test with Coverage
         run: make test-coverage
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-report
+          path: ./coverage.out
+          retention-days: 1
+
+  # Only the tests that need a container runtime run per runtime.
+  build-test-runtime:
+    name: build-test-${{ matrix.runtime }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [docker, podman]
+    steps:
+      - name: Check runtime
+        run: |
+          which ${{ matrix.runtime }}
+          ${{ matrix.runtime }} version
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Configure Git
+        run: |
+          git config --global user.email you@example.com
+          git config --global user.name Your Name
       - name: Docker Runtime Tests
         run: make test-docker
         env:
           KRM_FN_RUNTIME: ${{ matrix.runtime }}
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v6
-        with:
-          name: coverage-report-${{ matrix.runtime }}
-          path: ./coverage.out
-          retention-days: 1
 
   build-macos:
     name: build-macos
@@ -114,7 +134,7 @@ jobs:
 
   save-pr-number:
     name: Save PR Number
-    needs: [build-test, build-macos]
+    needs: [build-test, build-test-runtime, build-macos]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -130,7 +150,7 @@ jobs:
 
   go-gate:
     name: go
-    needs: [changes, build-test, build-macos]
+    needs: [changes, build-test, build-test-runtime, build-macos]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -148,6 +168,7 @@ jobs:
           
           # If any required job failed, cancelled, or skipped, fail this check.
           if [ "${{ needs.build-test.result }}" != "success" ] || \
+             [ "${{ needs.build-test-runtime.result }}" != "success" ] || \
              [ "${{ needs.build-macos.result }}" != "success" ]; then
             echo "Go tests failed or did not complete"
             exit 1

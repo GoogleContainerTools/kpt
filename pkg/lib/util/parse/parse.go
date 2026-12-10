@@ -264,6 +264,9 @@ func getDest(v, repo, subdir string, explicitDest bool) (string, error) {
 		// fetch to a specific directory -- don't default the name
 		return v, nil
 	}
+	if err != nil {
+		return "", err
+	}
 
 	if !f.IsDir() {
 		return "", errors.Errorf("LOCAL_PKG_DEST must be a directory")
