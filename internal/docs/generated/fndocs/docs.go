@@ -58,11 +58,6 @@ Args:
 
 Flags:
 
-  --allow-alpha-wasm:
-    Allow alpha wasm functions to be run. If true, you can specify a wasm image
-    with --image flag or a path to a wasm file (must have the .wasm file
-    extension) with --exec flag. Defaults to false.
-  
   --as-current-user:
     Use the ` + "`" + `uid` + "`" + ` and ` + "`" + `gid` + "`" + ` of the kpt process for container function execution.
     By default, container function is executed as ` + "`" + `nobody` + "`" + ` user. You may want to use
@@ -303,11 +298,6 @@ Args:
 
 Flags:
 
-  --allow-alpha-wasm:
-    Allow wasm to be used during pipeline execution. When enabled, function
-    images that are wasm modules will be executed using the wasm runtime
-    instead of a container runtime. Defaults to false.
-  
   --allow-exec:
     Allow executable binaries to run as function. Note that executable binaries
     can perform privileged operations on your system, so ensure that binaries

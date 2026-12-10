@@ -3,7 +3,11 @@ package wasmdocs
 
 var WasmShort = `Manage WASM modules as OCI images.`
 var WasmLong = `
-The ` + "`" + `wasm` + "`" + ` command group contains subcommands for managing WASM modules as OCI images.
+Use ` + "`" + `kpt alpha wasm push` + "`" + ` and ` + "`" + `kpt alpha wasm pull` + "`" + ` to transfer WASM modules
+as OCI images.
+
+kpt previously supported running WebAssembly (WASM) functions. The WASM function
+runtime has been removed.
 `
 
 var PullShort = `Fetch and decompress OCI image to WASM module.`
