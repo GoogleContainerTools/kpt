@@ -1,6 +1,6 @@
 module github.com/kptdev/kpt
 
-go 1.26.11
+go 1.26.12
 
 // TODO: Comment the line below out when the next version of the API is released.
 //replace github.com/kptdev/kpt/api => ./api
@@ -32,8 +32,8 @@ require (
 	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad
 	k8s.io/kubectl v0.36.8
 	sigs.k8s.io/cli-utils v0.37.2
-	sigs.k8s.io/controller-runtime v0.24.1
-	sigs.k8s.io/kustomize/kyaml v0.21.2
+	sigs.k8s.io/controller-runtime v0.24.1 // upgrading bumps k8s api to 0.37
+	sigs.k8s.io/kustomize/kyaml v0.21.2 // upgrading bumps go to 1.27
 	sigs.k8s.io/yaml v1.6.0
 )
 
