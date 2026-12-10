@@ -79,6 +79,12 @@ resources is when the progress deadline is exceeded.
 
 ### Dependency ordering
 
+kpt orders resources by kind and dependency. When a package includes a
+Namespace or a CustomResourceDefinition, kpt applies it before the resources
+that depend on it. Use the `config.kubernetes.io/depends-on` annotation to
+express other ordering requirements, regardless of where manifests are stored
+in the package.
+
 Sometimes resources must be applied in a specific order. For example,
 an application might require that a database is available when it starts.
 `kpt live` lets users express these constraints on resources, and uses them
@@ -177,6 +183,36 @@ deployment.apps/wordpress reconciled
 ```
 
 Refer to the [apply command reference]({{% relref "/reference/cli/live/apply" %}}) for usage.
+
+### Applying subpackages
+
+When you run `kpt live apply` on a package directory, kpt also reads the
+deployable manifests in its nested subpackages. The inventory comes from the
+package directory you apply. A subpackage's inventory metadata is ignored
+during a parent apply, so the parent's inventory tracks those resources too.
+
+For example, if `storefront` contains `frontend` and `backend` subpackages,
+initialize and apply `storefront` to manage all three directories as one
+inventory.
+
+```shell
+kpt live init storefront
+kpt live apply storefront
+```
+
+### Applying across namespaces
+
+One inventory can track resources in multiple namespaces. Set
+`metadata.namespace` on each namespaced resource to choose where it is applied.
+When the field is omitted, kpt uses the namespace from the selected Kubernetes
+context. Include the Namespace manifests in the package if those namespaces
+need to be created during apply.
+
+The namespace of the `ResourceGroup` determines where kpt stores the inventory.
+For example, `kpt live init storefront --namespace=operations` places the
+inventory in `operations`. Resources with `metadata.namespace: frontend` or
+`metadata.namespace: backend` still go to those namespaces when you apply
+`storefront`.
 
 ### `ResourceGroup` CRD
 
