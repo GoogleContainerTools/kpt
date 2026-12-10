@@ -203,11 +203,12 @@ resource to the server for the update.
 
 ### Dry-run
 
-You can use the `--dry-run` flag to get break down of operations that will be
-performed when applying the package.
+Use `--dry-run` to preview what kpt would apply and prune. By default, kpt
+uses a client-side dry-run. It can report that a resource would be created
+even when the resource's target namespace is missing.
 
-For example, before applying the `wordpresss` package for the first time, you
-would see that 6 resources would be created:
+For example, this preview shows that kpt would create six resources when
+applying the `wordpress` package for the first time:
 
 ```shell
 kpt live apply wordpress --dry-run
@@ -225,8 +226,21 @@ persistentvolumeclaim/wp-pv-claim created
 0 resource(s) pruned, 0 skipped, 0 failed
 ```
 
-When combined with server-side apply, the resources in the package pass through
-all the validation steps on the API server.
+To check how the Kubernetes API server handles the apply requests, combine
+`--dry-run` with `--server-side`:
+
+```shell
+kpt live apply wordpress --dry-run --server-side
+```
+
+The server runs validation and admission checks without persisting changes.
+If the package includes a Namespace that does not exist yet, the dry-run
+does not create it. Later requests for resources in that namespace can
+still fail because the namespace is missing. Run the server-side preview
+against a cluster where the target namespaces already exist.
+
+See [Kubernetes dry-run requests](https://kubernetes.io/docs/reference/using-api/api-concepts/#dry-run)
+for details.
 
 ### Observe the package
 
