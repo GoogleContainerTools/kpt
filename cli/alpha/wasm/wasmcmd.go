@@ -20,6 +20,7 @@ import (
 	"github.com/kptdev/kpt/cli/alpha/wasm/pull"
 	"github.com/kptdev/kpt/cli/alpha/wasm/push"
 	"github.com/kptdev/kpt/internal/docs/generated/wasmdocs"
+	"github.com/kptdev/kpt/pkg/wasm"
 	"github.com/spf13/cobra"
 )
 
@@ -28,6 +29,8 @@ func NewCommand(ctx context.Context, _ string) *cobra.Command {
 		Use:   "wasm",
 		Short: "[Alpha] " + wasmdocs.WasmShort,
 		Long:  "[Alpha] " + wasmdocs.WasmLong,
+
+		Deprecated: wasm.ErrWasmSupportRemoved.Error(),
 	}
 
 	wasmcmd.AddCommand(
