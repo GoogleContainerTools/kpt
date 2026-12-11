@@ -16,6 +16,7 @@ package krmvalidate
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -255,6 +256,65 @@ func TestScan_VsScanHonoringKrmignore(t *testing.T) {
 	res, err := ScanHonoringKrmignore(newFS(), "/root", printf)
 	assert.NoError(t, err, "eval/source path must skip it, like their real reader")
 	assert.NotNil(t, res)
+}
+
+// An ignored subpackage whose Kptfile can't be read must not fail
+// fn eval/source (#4868); an unignored one still must.
+func TestScanHonoringKrmignore_UnreadableKptfileInIgnoredSubpackage(t *testing.T) {
+	const oldKptfile = "apiVersion: kpt.dev/v1alpha1\nkind: Kptfile\nmetadata:\n  name: fixture\n"
+	newPkg := func(t *testing.T, ignore string) string {
+		root := t.TempDir()
+		for _, d := range []string{"testdata/fixture", "real/nested"} {
+			assert.NoError(t, os.MkdirAll(filepath.Join(root, d), 0o700))
+		}
+		kptfile := func(dir, name string) {
+			content := "apiVersion: kpt.dev/v1\nkind: Kptfile\nmetadata:\n  name: " + name + "\n"
+			assert.NoError(t, os.WriteFile(filepath.Join(root, dir, "Kptfile"), []byte(content), 0o600))
+		}
+		kptfile(".", "root")
+		kptfile("real", "real")
+		kptfile("real/nested", "nested")
+		assert.NoError(t, os.WriteFile(filepath.Join(root, ".krmignore"), []byte(ignore), 0o600))
+		assert.NoError(t, os.WriteFile(filepath.Join(root, "testdata/fixture/Kptfile"), []byte(oldKptfile), 0o600))
+		return root
+	}
+	fsys := filesys.FileSystemOrOnDisk{}
+	printf, _ := printfCollector()
+
+	root := newPkg(t, "testdata/\n")
+	res, err := ScanHonoringKrmignore(fsys, root, printf)
+	assert.NoError(t, err)
+	if assert.NotNil(t, res) {
+		assert.Contains(t, res.AllResources, filepath.Join(root, "real"))
+		assert.Contains(t, res.AllResources, filepath.Join(root, "real", "nested"))
+		assert.NotContains(t, res.AllResources, filepath.Join(root, "testdata", "fixture"))
+	}
+
+	_, err = ScanHonoringKrmignore(fsys, newPkg(t, "# nothing ignored\n"), printf)
+	assert.Error(t, err, "an unignored subpackage with an unreadable Kptfile must still fail")
+
+	// An empty Kptfile emits no YAML node, but reachability does not depend
+	// on that: an unignored one still fails like before, while an ignored
+	// one (empty, comment-only or invalid) is never read.
+	root = newPkg(t, "testdata/\n")
+	assert.NoError(t, os.WriteFile(filepath.Join(root, "real", "Kptfile"), nil, 0o600))
+	_, err = ScanHonoringKrmignore(fsys, root, printf)
+	assert.Error(t, err, "an unignored empty Kptfile must not be skipped")
+
+	for name, content := range map[string]string{
+		"empty":        "",
+		"comment only": "# placeholder\n",
+		"invalid YAML": "apiVersion: [unclosed\n",
+	} {
+		root = newPkg(t, "testdata/\n")
+		assert.NoError(t, os.WriteFile(filepath.Join(root, "testdata/fixture/Kptfile"), []byte(content), 0o600))
+		res, err = ScanHonoringKrmignore(fsys, root, printf)
+		assert.NoError(t, err, "ignored %s Kptfile must not fail the scan", name)
+		if assert.NotNil(t, res) {
+			assert.NotContains(t, res.AllResources, filepath.Join(root, "testdata", "fixture"))
+			assert.Contains(t, res.AllResources, filepath.Join(root, "real", "nested"))
+		}
+	}
 }
 
 func TestScanResult_NilReceiver_IsSafe(t *testing.T) {
