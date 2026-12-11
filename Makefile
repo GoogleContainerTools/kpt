@@ -60,11 +60,13 @@ generate: install-mdtogo api/generate
 	$(MAKE) schema
 
 # This target is used to run Go tests that require docker runtime.
+# Only packages containing docker-tagged tests are run; all other tests are
+# runtime-agnostic and covered by test / test-coverage.
 # Some tests, like pipeline tests, need to have docker available to run.
 # KRM_FN_RUNTIME can be set to select the desired function runtime.
 # If unspecified, the default function runtime will be used.
 test-docker: build
-	PATH="$(GOBIN):$(PATH)" go test -cover ${LDFLAGS} --tags=docker ./...
+	PATH="$(GOBIN):$(PATH)" go test -cover ${LDFLAGS} --tags=docker ./pkg/fn/runtime/... ./e2e/...
 
 # KPT_E2E_UPDATE_EXPECTED=true (if expected output to be updated)
 # target to run e2e tests for "kpt fn render" command

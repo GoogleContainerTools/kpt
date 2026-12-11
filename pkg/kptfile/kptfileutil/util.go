@@ -26,6 +26,7 @@ import (
 
 	kptfilev1 "github.com/kptdev/kpt/api/kptfile/v1"
 	schema "github.com/kptdev/kpt/api/schema/v1"
+	imageutils "github.com/kptdev/kpt/api/utils/image"
 	"github.com/kptdev/kpt/pkg/lib/errors"
 	gitutil "github.com/kptdev/kpt/pkg/lib/util/git"
 	"sigs.k8s.io/kustomize/kyaml/filesys"
@@ -495,7 +496,7 @@ func shouldAddFnKeyUtil(fns []kptfilev1.Function) bool {
 		if fn.Exec != "" {
 			key = fn.Exec
 		} else {
-			key = strings.Split(fn.Image, ":")[0]
+			key = imageMergeKey(fn.Image)
 		}
 		if keySet.Has(key) {
 			return false
@@ -503,6 +504,12 @@ func shouldAddFnKeyUtil(fns []kptfilev1.Function) bool {
 		keySet.Insert(key)
 	}
 	return true
+}
+
+// imageMergeKey returns the function image without its tag or digest,
+// keeping the port of the registry.
+func imageMergeKey(image string) string {
+	return imageutils.Parse(image).Repository()
 }
 
 // addNameForMerge adds name field for all the functions if empty
@@ -531,10 +538,7 @@ func addName(fn kptfilev1.Function) kptfilev1.Function {
 	if fn.Exec != "" {
 		key = fn.Exec
 	} else {
-		parts := strings.Split(fn.Image, ":")
-		if len(parts) > 0 {
-			key = parts[0]
-		}
+		key = imageMergeKey(fn.Image)
 	}
 	fn.Name = fmt.Sprintf("_kpt-merge_%s", key)
 	return fn

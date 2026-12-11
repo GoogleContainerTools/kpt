@@ -130,7 +130,7 @@ actually contains the non-KRM file, for that file to be skipped.
 
 `kpt fn render` additionally records which files were skipped in the
 root `Kptfile`'s `status.conditions` after a successful render; see
-the [`fn render` Render Status Conditions]({{% relref "/reference/cli/fn/render#render-status-conditions" %}})
+the [`fn render` Render Status Conditions]({{% relref "/documentation/6-references/cli/fn/render#render-status-conditions" %}})
 section.
 
 ### Example
