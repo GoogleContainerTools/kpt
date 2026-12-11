@@ -16,7 +16,6 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -29,8 +28,7 @@ import (
 // Support for WASM functions has been removed from kpt, see
 // https://github.com/kptdev/kpt/issues/4881. The WasmFn type and the loaders
 // below are kept as stubs in case WASM support is revisited in the future.
-var ErrWasmFunctionsRemoved = errors.New("support for WASM functions has been removed from kpt, " +
-	"run the function as a container image or an executable instead")
+var ErrWasmFunctionsRemoved = fmt.Errorf("%w, run the function as a container image or an executable instead", wasm.ErrWasmSupportRemoved)
 
 // WasmFn is a stub kept for API compatibility. It can no longer run WASM functions.
 type WasmFn struct{}
