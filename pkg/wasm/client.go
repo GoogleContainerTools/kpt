@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// kept for future reference
+//go:build ignore
+
 package wasm
 
 import (
