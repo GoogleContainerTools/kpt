@@ -167,6 +167,20 @@ The `kpt` container image (`ghcr.io/kptdev/kpt`) is deprecated and is no longer 
 Image tags up to and including v1.0.1 remain available but will not receive further updates.
 Install `kpt` using one of the methods above instead.
 
+For existing workflows that use the container image, bind-mount your current
+directory and set the container working directory to the mount point. For
+example, run the following from a shell on Linux or macOS:
+
+```shell
+docker run --rm --mount "type=bind,source=$(pwd),target=/work" \
+  --workdir /work ghcr.io/kptdev/kpt:v1.0.1 \
+  pkg get https://github.com/kptdev/kpt/package-examples/nginx@v1.0.0-beta.61
+```
+
+The fetched `nginx` directory appears in your current directory on the host.
+On Linux, add `--user "$(id -u):$(id -g)"` before the image name to write files
+with your host user and group IDs.
+
 The `kpt-gcloud` images are also deprecated.
 
 ## Source
