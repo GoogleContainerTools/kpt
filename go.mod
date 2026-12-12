@@ -3,7 +3,7 @@ module github.com/kptdev/kpt
 go 1.26.11
 
 // TODO: Comment the line below out when the next version of the API is released.
-//replace github.com/kptdev/kpt/api => ./api
+replace github.com/kptdev/kpt/api => ./api
 
 require (
 	cel.dev/cel-go v0.33.4
