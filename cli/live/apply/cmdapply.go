@@ -1,4 +1,4 @@
-// Copyright 2021 The kpt Authors
+// Copyright 2021,2026 The kpt Authors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -300,6 +300,10 @@ func runApply(r *Runner, invInfo inventory.Info, objs []*unstructured.Unstructur
 	printerStreams := r.ioStreams
 	if r.output != printers.JSONPrinter {
 		printerStreams.Out = r.ioStreams.ErrOut
+		// Keep forwarding terminal events if the apply context is canceled.
+		printCtx, stopPrinting := context.WithCancel(context.WithoutCancel(r.ctx))
+		defer stopPrinting()
+		ch = explainInventoryApplyErrors(printCtx, ch)
 	}
 	var printer cliutilsprinter.Printer
 	if r.alpha && r.output == printers.TablePrinter {
