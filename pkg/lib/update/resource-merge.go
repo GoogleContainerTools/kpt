@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	ko "github.com/kptdev/kpt/api/kubeobject"
@@ -396,14 +397,12 @@ func collectKubeObjectsFromPackages(localPath, updatedPath, originalPath string)
 }
 
 func getCrdSchemas(updated ko.KubeObjects, destination ko.KubeObjects) ([]byte, error) {
-	// TODO: these should probably be merged, destination will always override updated this way
-	var kubeobjects ko.KubeObjects
-	copy(kubeobjects, updated)
-	kubeobjects = append(kubeobjects, destination...)
+	// Later schemas override earlier ones for the same GVK.
+	kubeobjects := slices.Concat(updated, destination)
 	_, crdObjects := merge3.FilterCrds(kubeobjects)
 	crdSchemas, err := merge3.SchemasFromCrdKubeObjects(crdObjects)
 	if err != nil {
-		klog.Error("An error occurred during CRD extraction: %w", err)
+		klog.ErrorS(err, "An error occurred during CRD extraction")
 		return nil, nil
 	}
 
