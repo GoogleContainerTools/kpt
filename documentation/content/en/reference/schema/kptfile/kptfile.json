@@ -129,6 +129,11 @@
           "type": "string",
           "x-go-name": "Tag"
         },
+        "timeout": {
+          "description": "Timeout specifies the maximum execution time for this function step\n(e.g. \"30s\", \"1m\", \"5m\"). If omitted, the default function timeout (5m)\nis used.",
+          "type": "string",
+          "x-go-name": "Timeout"
+        },
         "when": {
           "description": "CelCondition is an optional CEL expression (exposed as 'when' in YAML) that determines whether this\nfunction should be executed. The expression is evaluated against the list\nof KRM resources passed to this function step (after `Selectors` and\n`Exclude` have been applied) and should return a boolean value.\nIf omitted or evaluates to true, the function executes normally.\nIf evaluates to false, the function is skipped.\n\nExamples:\n\nCheck if a specific ConfigMap exists among the selected resources:\nwhen: `\"resources.exists(r, r.kind == 'ConfigMap' && r.metadata.name == 'my-config')\"`\n\nCheck resource count among the selected resources:\n`when: \"resources.filter(r, r.kind == 'Deployment').size() > 0\"`",
           "type": "string",

@@ -121,6 +121,13 @@ definitions:
                     Can be a semver constraint satisfying this spec: https://github.com/Masterminds/semver?tab=readme-ov-file#checking-version-constraints
                 type: string
                 x-go-name: Tag
+            timeout:
+                description: |-
+                    Timeout specifies the maximum execution time for this function step
+                    (e.g. "30s", "1m", "5m"). If omitted, the default function timeout (5m)
+                    is used.
+                type: string
+                x-go-name: Timeout
             when:
                 description: |-
                     CelCondition is an optional CEL expression (exposed as 'when' in YAML) that determines whether this

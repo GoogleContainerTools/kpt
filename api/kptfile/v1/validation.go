@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/distribution/reference"
 	"sigs.k8s.io/kustomize/kyaml/filesys"
@@ -255,6 +256,28 @@ func (f *Function) validate(fsys filesys.FileSystem, fnType string, idx int, pkg
 	}
 	if err := f.validateExecutor(fnType, idx); err != nil {
 		return err
+	}
+	if err := f.validateTimeout(); err != nil {
+		return &ValidateError{
+			Field:  fmt.Sprintf("pipeline.%s[%d].timeout", fnType, idx),
+			Value:  f.Timeout,
+			Reason: err.Error(),
+		}
+	}
+	return nil
+}
+
+// validateTimeout checks that the optional timeout string is a valid positive duration.
+func (f *Function) validateTimeout() error {
+	if f.Timeout == "" {
+		return nil
+	}
+	d, err := time.ParseDuration(f.Timeout)
+	if err != nil {
+		return fmt.Errorf("invalid duration %q: %w", f.Timeout, err)
+	}
+	if d <= 0 {
+		return fmt.Errorf("timeout %q must be greater than zero", f.Timeout)
 	}
 	return nil
 }
