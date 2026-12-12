@@ -59,11 +59,6 @@ fn-args:
 #### Flags
 
 ```shell
---allow-alpha-wasm:
-  Allow alpha wasm functions to be run. If true, you can specify a wasm image
-  with --image flag or a path to a wasm file (must have the .wasm file
-  extension) with --exec flag. Defaults to false.
-
 --as-current-user:
   Use the `uid` and `gid` of the kpt process for container function execution.
   By default, container function is executed as `nobody` user. You may want to use
