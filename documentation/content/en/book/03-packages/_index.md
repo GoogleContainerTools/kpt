@@ -2,7 +2,7 @@
 title: "Chapter 3: Packages"
 linkTitle: "Chapter 3: Packages"
 description: |
-    [Chapter 2]({{% relref "/book/02-concepts#packages" %}}) provided a high-level conceptual explanation of a package and the package
+    [Packages]({{% relref "/documentation/2-concepts/packages" %}}) provided a high-level conceptual explanation of a package and the package
     lifecycle. This chapter covers working with packages in detail: how to get, explore, edit, update, and publish
     packages.
 toc: true
@@ -25,7 +25,7 @@ kpt pkg get https://github.com/kptdev/kpt.git/package-examples/wordpress@v1.0.0-
 
 A package in a Git repository can be fetched by specifying a branch, tag, or commit SHA. In the above example, the tag `v1.0.0-beta.61` is specified.
 
-See the [get command reference]({{% relref "/reference/cli/pkg/get" %}}) for usage.
+See the [get command reference]({{% relref "/documentation/6-references/cli/pkg/get" %}}) for usage.
 
 The `Kptfile` contains the metadata about the origin of the forked package. Have a look at the content of the `Kptfile` on
 your local filesystem:
@@ -205,7 +205,7 @@ Package "wordpress" (independent)
     └── [service.yaml]  Service wordpress-mysql
 ```
 
-See the [tree command reference]({{% relref "/reference/cli/pkg/tree" %}}) for usage.
+See the [tree command reference]({{% relref "/documentation/6-references/cli/pkg/tree" %}}) for usage.
 
 In addition, you can use a kpt function, such as `search-replace`, to run a query on the package. For example, to search for resources that have a field with the
 `spec.selector.tier` path, use the following kpt function:
@@ -227,7 +227,7 @@ Every file in a package falls into one of three categories:
    `.json` file, or a file named `Kptfile`) but aren't actually valid KRM resources, such as a Helm
    `values.yaml`. kpt doesn't know what to do with these, so they must be excluded one way or another,
    either manually via `.krmignore` or automatically via the
-   [`kpt.dev/auto-ignore-non-krm`]({{% relref "/reference/annotations/auto-ignore-non-krm" %}}) annotation
+   [`kpt.dev/auto-ignore-non-krm`]({{% relref "/documentation/6-references/annotations/auto-ignore-non-krm" %}}) annotation
    described below. Like `.krmignore`, the annotation is scoped per package: a subpackage with its own
    `Kptfile` does not inherit it from a parent package.
 
@@ -254,9 +254,9 @@ If a package contains a non-KRM file (category 3 above) that isn't excluded by `
 listed above fail before doing any work, listing every such file found across the whole package tree in
 one error. This applies to files that parse as YAML but aren't valid KRM; a file that isn't valid YAML at
 all fails differently and isn't covered by this consolidated reporting or by the annotation below -- see
-["Malformed YAML is different, and isn't covered"]({{% relref "/reference/annotations/auto-ignore-non-krm#malformed-yaml-is-different-and-isnt-covered" %}})
+["Malformed YAML is different, and isn't covered"]({{% relref "/documentation/6-references/annotations/auto-ignore-non-krm#malformed-yaml-is-different-and-isnt-covered" %}})
 for details. If you'd rather non-KRM files be skipped automatically instead of maintaining a `.krmignore`
-list by hand, see the [`kpt.dev/auto-ignore-non-krm`]({{% relref "/reference/annotations/auto-ignore-non-krm" %}})
+list by hand, see the [`kpt.dev/auto-ignore-non-krm`]({{% relref "/documentation/6-references/annotations/auto-ignore-non-krm" %}})
 annotation.
 
 ## Editing a package
@@ -313,7 +313,7 @@ Regardless of how you have edited the package, you need to _render_ it. Use the 
 kpt fn render wordpress
 ```
 
-See the [render command reference]({{% relref "/reference/cli/fn/render" %}}) for command usage.
+See the [render command reference]({{% relref "/documentation/6-references/cli/fn/render" %}}) for command usage.
 
 `render` is a critical step in the package lifecycle. At a high level, it performs the following steps:
 
@@ -382,7 +382,7 @@ The `update` command updates the local `wordpress` package and the dependent `my
 
 Several different strategies are available for handling the merge. By default, the `resource-merge` strategy is used. This performs a structural comparison of the resource using the OpenAPI schema.
 
-See the [update command reference]({{% relref "/reference/cli/pkg/update" %}}) for usage.
+See the [update command reference]({{% relref "/documentation/6-references/cli/pkg/update" %}}) for usage.
 
 ### Committing the updated resources
 
@@ -401,7 +401,7 @@ kpt pkg init awesomeapp
 
 This command automatically creates the `awesomeapp` directory, if it does not already exist, eliminating the need to manually create the directory beforehand.
 
-See the [init command reference]({{% relref "/reference/cli/pkg/init" %}}) for usage.
+See the [init command reference]({{% relref "/documentation/6-references/cli/pkg/init" %}}) for usage.
 
 The `info` section of the `Kptfile` contains some optional package metadata that you may want to set. These fields are not consumed by any functionality in kpt:
 
